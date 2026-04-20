@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DUOL — Value Analysis | CFA Research</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #22223a;
+    --accent: #4ade80;
+    --accent2: #f59e0b;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --sub: #94a3b8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0f0f1a 0%, #111120 50%, #0d0d18 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 60px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(74,222,128,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    color: #fff;
+  }
+  .header h1 span { color: var(--accent); }
+  .header-sub {
+    font-size: 15px;
+    color: var(--sub);
+    margin-top: 10px;
+    font-weight: 300;
+  }
+  .verdict-banner {
+    margin-top: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+    background: rgba(74,222,128,0.08);
+    border: 1px solid rgba(74,222,128,0.3);
+    padding: 14px 24px;
+    border-radius: 4px;
+  }
+  .verdict-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .verdict-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .verdict-divider { width: 1px; height: 36px; background: var(--border); }
+  .price-box { text-align: center; }
+  /* NAV */
+  .nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 60px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav a {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 14px 18px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav a:hover { color: var(--text); border-color: var(--border); }
+  .nav a.active { color: var(--accent); border-color: var(--accent); }
+  /* MAIN */
+  .main { max-width: 1280px; margin: 0 auto; padding: 40px 60px; }
+  /* SECTION */
+  .section { margin-bottom: 56px; }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+  }
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+  }
+  .card-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .card-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .card-delta {
+    font-size: 12px;
+    margin-top: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .green { color: var(--accent); }
+  .red { color: var(--red); }
+  .amber { color: var(--accent2); }
+  .blue { color: var(--blue); }
+  .purple { color: var(--purple); }
+  /* CHART CONTAINER */
+  .chart-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    position: relative;
+  }
+  .chart-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin-bottom: 20px;
+  }
+  canvas { max-height: 280px; }
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(34,34,58,0.5);
+    font-size: 13px;
+  }
+  tr:last-child td { border-bottom: none; }
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    font-weight: 500;
+  }
+  .badge-buy { background: rgba(74,222,128,0.15); color: var(--accent); border: 1px solid rgba(74,222,128,0.3); }
+  .badge-hold { background: rgba(245,158,11,0.15); color: var(--accent2); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-risk { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+  /* SWOT */
+  .swot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .swot-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+  }
+  .swot-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .swot-box ul { padding-left: 16px; }
+  .swot-box li { margin-bottom: 6px; font-size: 13px; color: var(--sub); }
+  /* VALUATION SCENARIOS */
+  .scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .scenario-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+  }
+  .scenario-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .scenario-price {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .scenario-updown {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  /* RISK METER */
+  .risk-bar { background: var(--border); border-radius: 2px; height: 6px; margin-top: 8px; }
+  .risk-fill { height: 6px; border-radius: 2px; }
+  /* WATERFALL */
+  .waterfall-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .wb-label { font-size: 12px; color: var(--sub); width: 160px; flex-shrink: 0; }
+  .wb-bar-wrap { flex: 1; background: var(--border); border-radius: 2px; height: 20px; position: relative; }
+  .wb-fill { height: 20px; border-radius: 2px; display: flex; align-items: center; padding-left: 8px; }
+  .wb-val { font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+  /* QUOTE */
+  .insight-box {
+    background: rgba(74,222,128,0.04);
+    border-left: 3px solid var(--accent);
+    padding: 16px 20px;
+    margin: 20px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .insight-box p { font-size: 13px; color: var(--sub); line-height: 1.7; }
+  /* FOOTER */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 60px;
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    background: var(--surface);
+  }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main { padding: 24px 20px; }
+    .header { padding: 32px 20px 24px; }
+    .nav { padding: 0 20px; }
+    .header h1 { font-size: 36px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+    .scenario-grid { grid-template-columns: 1fr; }
+    .swot-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .verdict-banner { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+
+<div class="header">
+  <div class="header-meta">CFA — Equity Research · NASDAQ: DUOL · April 2026</div>
+  <h1>DUOLINGO <span>DUOL</span></h1>
+  <div class="header-sub">Comprehensive Value Analysis · Initiation of Coverage</div>
+  <div class="header-sub">By: José Saúl Barrientos Rivera</div>
+  <div style="margin-top: 28px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center;">
+    <div class="verdict-banner">
+      <div class="price-box">
+        <div class="verdict-label">Current Price</div>
+        <div class="verdict-value" style="color: var(--text);">~$100</div>
+      </div>
+      <div class="verdict-divider"></div>
+      <div class="price-box">
+        <div class="verdict-label">Base Target Price</div>
+        <div class="verdict-value">$175</div>
+      </div>
+      <div class="verdict-divider"></div>
+      <div class="price-box">
+        <div class="verdict-label">Recommendation</div>
+        <div class="verdict-value">BUY</div>
+      </div>
+      <div class="verdict-divider"></div>
+      <div class="price-box">
+        <div class="verdict-label">Upside Potential</div>
+        <div class="verdict-value">+75%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+
+<nav class="nav">
+  <a href="#overview" class="active">Overview</a>
+  <a href="#financials">Financials</a>
+  <a href="#metrics">KPIs</a>
+  <a href="#valuation">Valuation</a>
+  <a href="#dcf">DCF</a>
+  <a href="#comps">Comparables</a>
+  <a href="#risks">Risks</a>
+  <a href="#swot">SWOT</a>
+  <a href="#verdict">Verdict</a>
+</nav>
+
+<div class="main">
+
+  <!-- ===== 1. EXECUTIVE SUMMARY ===== -->
+
+  <div class="section" id="overview">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Executive Summary</span>
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 20px;">
+      <div class="card">
+        <div class="card-title">Market Cap</div>
+        <div class="card-value" style="font-size:22px;">$4.7B</div>
+        <div class="card-delta red">−71% from ATH (2025)</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Enterprise Value</div>
+        <div class="card-value" style="font-size:22px;">$3.7B</div>
+        <div class="card-delta" style="color:var(--sub);">Net Cash: ~$1.04B</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Revenue LTM</div>
+        <div class="card-value" style="font-size:22px;">$1.04B</div>
+        <div class="card-delta green">+39% YoY (2025)</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Adj. EBITDA LTM</div>
+        <div class="card-value" style="font-size:22px;">$306M</div>
+        <div class="card-delta green">29.5% margin</div>
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 20px;">
+      <div class="card">
+        <div class="card-title">DAUs (Q4 2025)</div>
+        <div class="card-value" style="font-size:22px;">52.7M</div>
+        <div class="card-delta green">+30% YoY</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Paid Subscribers</div>
+        <div class="card-value" style="font-size:22px;">12.2M</div>
+        <div class="card-delta green">+28% YoY</div>
+      </div>
+      <div class="card">
+        <div class="card-title">EV / Revenue</div>
+        <div class="card-value" style="font-size:22px;">3.6×</div>
+        <div class="card-delta" style="color:var(--sub);">vs. ~8× at peak</div>
+      </div>
+      <div class="card">
+        <div class="card-title">EV / EBITDA</div>
+        <div class="card-value" style="font-size:22px;">12.1×</div>
+        <div class="card-delta green">Historically low</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <p><strong style="color:var(--text);">Investment Thesis:</strong> Duolingo is trading at levels not seen since 2022 after a fall of &gt;80% from its ATH of $545 (May 2025). The catalyst for the decline was a deliberate strategic shift: the company will prioritize user growth over monetization in 2026 ("investment year"), sacrificing ~450 bps of EBITDA margin. The market penalized the stock as if it were a fundamental deterioration. Our thesis argues the opposite: a company with $1B+ in cash, zero debt, ~$360M in FCF, a genuine technological and network moat, and a management team that has historically delivered — now trading at value multiples despite growing revenues at 15–18% in 2026 and planning to re-accelerate in 2027–28.</p>
+    </div>
+
+  </div>
+
+  <!-- ===== 2. FINANCIAL ANALYSIS ===== -->
+
+  <div class="section" id="financials">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Historical Financial Analysis</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="chart-wrap">
+        <div class="chart-title">Quarterly Revenue ($M) — Q1 2023 → Q3 2025</div>
+        <canvas id="revenueChart"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">YoY Revenue Growth (%) — Trend</div>
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="chart-wrap">
+        <div class="chart-title">Adj. EBITDA & Margin (%) — Evolution</div>
+        <canvas id="ebitdaChart"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Free Cash Flow ($M) — Cash Generation</div>
+        <canvas id="fcfChart"></canvas>
+      </div>
+    </div>
+
+    <!-- P&L SUMMARY TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Metric ($M)</th>
+            <th>2022</th>
+            <th>2023</th>
+            <th>2024</th>
+            <th>2025</th>
+            <th>2026E</th>
+            <th>2027E</th>
+            <th>CAGR 23–25</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--sub);">Total Revenue</td>
+            <td>$270</td><td>$531</td><td>$748</td><td>$1,037</td>
+            <td class="amber">$1,200</td><td class="green">$1,500</td>
+            <td class="green mono">+40%</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Subscription</td>
+            <td>$201</td><td>$428</td><td>$605</td><td>$841</td>
+            <td class="amber">$972</td><td class="green">$1,230</td>
+            <td class="green mono">+40%</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Gross Profit</td>
+            <td>$182</td><td>$375</td><td>$542</td><td>$751</td>
+            <td class="amber">$864</td><td class="green">$1,095</td>
+            <td class="green mono">+41%</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Gross Margin</td>
+            <td class="mono">67.4%</td><td class="mono">70.7%</td><td class="mono">72.5%</td><td class="mono">72.4%</td>
+            <td class="amber mono">72%</td><td class="green mono">73%</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Adj. EBITDA</td>
+            <td>$5</td><td>$88</td><td>$193</td><td>$306</td>
+            <td class="amber">$300</td><td class="green">$450</td>
+            <td class="green mono">+87%</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">EBITDA Margin</td>
+            <td class="mono">1.8%</td><td class="mono">16.6%</td><td class="mono">25.8%</td><td class="mono">29.5%</td>
+            <td class="amber mono">~25%</td><td class="green mono">30%</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Net Income (GAAP)</td>
+            <td class="red">($59)</td><td class="red">$4</td><td class="green">$97</td><td class="green">$414</td>
+            <td class="amber">$120</td><td class="green">$200</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Free Cash Flow</td>
+            <td>$7</td><td>$144</td><td>$275</td><td>$360</td>
+            <td class="amber">$310</td><td class="green">$420</td>
+            <td class="green mono">+58%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top: 16px; font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace;">
+      * 2026E–2027E: Own estimates based on company guidance and consensus models. Net Income 2025 includes one-time tax benefit of $222.7M from valuation allowance release.
+    </div>
+
+  </div>
+
+  <!-- ===== 3. OPERATIONAL KPIs ===== -->
+
+  <div class="section" id="metrics">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Operational KPIs & Engagement</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="chart-wrap">
+        <div class="chart-title">DAUs (M) — Daily User Growth</div>
+        <canvas id="dauChart"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Paid Subscribers (M) — Monetization</div>
+        <canvas id="subsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom: 20px;">
+      <div class="card">
+        <div class="card-title">DAU/MAU Ratio (Engagement)</div>
+        <div class="card-value" style="color: var(--accent);">~33%</div>
+        <div class="card-delta" style="color:var(--sub);">Historical record in 2024. Implies a highly engaged base vs. typical social apps (~20%)</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Annualized ARPU</div>
+        <div class="card-value" style="color: var(--blue);">~$85</div>
+        <div class="card-delta" style="color:var(--sub);">per subscriber. Rising with mix shift toward Family Plan ($9.99/mo) and Duolingo Max ($15/mo+)</div>
+      </div>
+      <div class="card">
+        <div class="card-title">DAU → Sub Conversion</div>
+        <div class="card-value" style="color: var(--purple);">~23%</div>
+        <div class="card-delta" style="color:var(--sub);">12.2M subs / 52.7M DAUs. High vs. freemium app peers. Upside if it scales</div>
+      </div>
+    </div>
+
+    <div class="insight-box">
+      <p><strong style="color:var(--text);">Retention Analysis:</strong> The "streak" (daily chain) is Duolingo's most powerful retention mechanism. In Q2 2024, more than 20% of DAUs had streaks of over 1 year — an unprecedented engagement indicator in consumer tech. This KPI validates the platform's behavioral moat and reduces the risk of aggressive churn in subscriptions. The company reported its highest DAU/MAU levels ("engagement ratio") throughout 2024 and 2025.</p>
+    </div>
+
+    <!-- Revenue Mix -->
+    <div class="chart-wrap" style="margin-top: 20px;">
+      <div class="chart-title">Revenue Mix by Segment (2025) — Subscription vs. Other</div>
+      <canvas id="mixChart" style="max-height: 200px;"></canvas>
+    </div>
+
+  </div>
+
+  <!-- ===== 4. VALUATION MODEL ===== -->
+
+  <div class="section" id="valuation">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Multiple-Based Valuation Analysis</span>
+    </div>
+
+    <div class="chart-wrap" style="margin-bottom: 20px;">
+      <div class="chart-title">Historical EV/Revenue Multiples — Compression from Peak (2021–2026)</div>
+      <canvas id="multChart"></canvas>
+    </div>
+
+    <div class="grid-2">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Multiple</th>
+              <th>Current (2026)</th>
+              <th>Peak (2021)</th>
+              <th>Discount vs. Peak</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>EV / Revenue (NTM)</td>
+              <td class="green mono">3.1×</td>
+              <td class="mono">25×+</td>
+              <td class="green">−88%</td>
+            </tr>
+            <tr>
+              <td>EV / EBITDA (NTM)</td>
+              <td class="green mono">12.4×</td>
+              <td class="mono">N/M</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>EV / FCF (LTM)</td>
+              <td class="green mono">10.3×</td>
+              <td class="mono">N/M</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>P/E GAAP (trailing)</td>
+              <td class="mono">11.7×</td>
+              <td class="mono">N/M</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>P/E Forward</td>
+              <td class="amber mono">34.4×</td>
+              <td class="mono">N/M</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>Price / Sales (NTM)</td>
+              <td class="green mono">3.9×</td>
+              <td class="mono">30×+</td>
+              <td class="green">−87%</td>
+            </tr>
+            <tr>
+              <td>ROE</td>
+              <td class="green mono">38.1%</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>ROIC</td>
+              <td class="green mono">47.8%</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <div class="card-title" style="margin-bottom:12px;">Balance Sheet Strength</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--sub);">Cash & Equivalents</span>
+            <span class="green mono" style="font-size:13px;">$1,040M</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--sub);">Total Debt</span>
+            <span class="green mono" style="font-size:13px;">~$0</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--sub);">Net Cash / Market Cap</span>
+            <span class="blue mono" style="font-size:13px;">22%</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--sub);">Current Ratio</span>
+            <span class="green mono" style="font-size:13px;">2.61×</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--sub);">Altman Z-Score</span>
+            <span class="green mono" style="font-size:13px;">15.7 (safe zone)</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; color:var(--sub);">Authorized Buyback</span>
+            <span class="blue mono" style="font-size:13px;">$400M</span>
+          </div>
+        </div>
+        <hr class="divider" style="margin:4px 0;">
+        <div>
+          <div class="card-title" style="margin-bottom:4px;">Short Interest</div>
+          <div class="card-value" style="font-size:20px; color:var(--accent2);">17%</div>
+          <div style="font-size:12px; color:var(--sub); margin-top:4px;">High short interest = potential short squeeze if results beat guidance. Positive catalyst.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== 5. DCF MODEL ===== -->
+
+  <div class="section" id="dcf">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">DCF Model — Intrinsic Valuation</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="chart-wrap">
+        <div class="chart-title">FCF Projections ($M) — Base Model (2026E–2030E)</div>
+        <canvas id="dcfChart"></canvas>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; justify-content: space-between;">
+        <div>
+          <div class="card-title" style="margin-bottom: 14px;">Base Model Assumptions</div>
+          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span style="font-size:12px; color:var(--sub);">WACC</span><span class="mono green" style="font-size:12px;">9.5%</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span style="font-size:12px; color:var(--sub);">Revenue CAGR 2026–2030</span><span class="mono green" style="font-size:12px;">22%</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span style="font-size:12px; color:var(--sub);">Terminal Growth Rate</span><span class="mono" style="font-size:12px; color:var(--sub);">3.5%</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span style="font-size:12px; color:var(--sub);">Terminal FCF Margin</span><span class="mono green" style="font-size:12px;">~35%</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span style="font-size:12px; color:var(--sub);">Shares Outstanding (dil.)</span><span class="mono" style="font-size:12px; color:var(--sub);">~49M</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 0;">
+            <span style="font-size:12px; color:var(--sub);">Net Cash Added</span><span class="mono green" style="font-size:12px;">+$1,040M</span>
+          </div>
+        </div>
+        <div style="background: rgba(74,222,128,0.06); border: 1px solid rgba(74,222,128,0.2); border-radius:4px; padding:16px; margin-top:16px; text-align:center;">
+          <div style="font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.12em; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">DCF Intrinsic Value (Base)</div>
+          <div style="font-family:'Playfair Display', serif; font-size:36px; font-weight:700; color:var(--accent);">$173/sh</div>
+          <div style="font-size:12px; color:var(--sub); margin-top:4px; font-family:'IBM Plex Mono',monospace;">+73% upside vs. current price</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SENSITIVITY -->
+    <div class="table-wrap">
+      <div style="padding: 16px 20px 4px; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);">Sensitivity Analysis — Share Price ($) by WACC × Terminal Growth Rate</div>
+      <table>
+        <thead>
+          <tr>
+            <th>WACC \ TGR</th>
+            <th>2.0%</th>
+            <th>2.5%</th>
+            <th>3.0%</th>
+            <th>3.5%</th>
+            <th>4.0%</th>
+            <th>4.5%</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono amber">7.5%</td>
+            <td class="green mono">$232</td><td class="green mono">$258</td><td class="green mono">$289</td>
+            <td class="green mono">$328</td><td class="green mono">$378</td><td class="green mono">$447</td>
+          </tr>
+          <tr>
+            <td class="mono amber">8.5%</td>
+            <td class="green mono">$192</td><td class="green mono">$211</td><td class="green mono">$233</td>
+            <td class="green mono">$260</td><td class="green mono">$293</td><td class="green mono">$337</td>
+          </tr>
+          <tr>
+            <td class="mono" style="color:var(--sub);">9.5% ◀</td>
+            <td class="green mono">$162</td><td class="green mono">$175</td><td class="green mono">$191</td>
+            <td class="green mono">$210</td><td class="green mono">$233</td><td class="green mono">$263</td>
+          </tr>
+          <tr>
+            <td class="mono amber">10.5%</td>
+            <td class="mono">$137</td><td class="mono">$148</td><td class="mono">$160</td>
+            <td class="mono">$174</td><td class="mono">$191</td><td class="mono">$212</td>
+          </tr>
+          <tr>
+            <td class="mono amber">11.5%</td>
+            <td class="mono">$117</td><td class="mono">$125</td><td class="mono">$135</td>
+            <td class="mono">$146</td><td class="mono">$158</td><td class="mono">$173</td>
+          </tr>
+          <tr>
+            <td class="mono red">12.5%</td>
+            <td class="red mono">$100</td><td class="red mono">$107</td><td class="mono">$114</td>
+            <td class="mono">$123</td><td class="mono">$133</td><td class="mono">$145</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top: 10px; font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace;">◀ Base scenario. Current price (~$100) implies an implicit WACC of 12.5%+ with a conservative TGR — considerably high for a company with zero debt, $1B+ cash and 72%+ gross margin.</div>
+
+    <!-- SCENARIOS -->
+    <div class="scenario-grid" style="margin-top: 24px;">
+      <div class="scenario-card" style="border-color: rgba(248,113,113,0.3);">
+        <div class="scenario-name red">Bear Case</div>
+        <div class="scenario-price red">$85</div>
+        <div class="scenario-updown red">−15% downside</div>
+        <div style="margin-top:12px; font-size:11px; color:var(--sub);">DAU growth below 20%, subscriber loss from strategy shift, severe margin compression. Revenue CAGR ~12%</div>
+      </div>
+      <div class="scenario-card" style="border-color: rgba(245,158,11,0.3);">
+        <div class="scenario-name amber">Base Case</div>
+        <div class="scenario-price amber">$173</div>
+        <div class="scenario-updown amber">+73% upside</div>
+        <div style="margin-top:12px; font-size:11px; color:var(--sub);">Mgmt guidance met. DAU re-acceleration in 2027. Sustained ARPU. Revenue CAGR ~22%. EBITDA margin 30%+ in 2028</div>
+      </div>
+      <div class="scenario-card" style="border-color: rgba(74,222,128,0.3);">
+        <div class="scenario-name green">Bull Case</div>
+        <div class="scenario-price green">$260</div>
+        <div class="scenario-updown green">+160% upside</div>
+        <div style="margin-top:12px; font-size:11px; color:var(--sub);">100M DAUs reached in 2027. Duolingo Max accelerates adoption. New expansion to Chess/Math/Music captures additional TAM. Revenue CAGR ~28%</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== 6. COMPARABLE COMPANIES ANALYSIS ===== -->
+
+  <div class="section" id="comps">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <span class="section-title">Comparable Companies Analysis (Comps)</span>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom: 20px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Ticker</th>
+            <th>Market Cap</th>
+            <th>Rev Growth (NTM)</th>
+            <th>Gross Margin</th>
+            <th>EV/Rev (NTM)</th>
+            <th>EV/EBITDA</th>
+            <th>FCF Yield</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background: rgba(74,222,128,0.04);">
+            <td style="color:#fff; font-weight:500;">Duolingo</td>
+            <td class="mono">DUOL</td>
+            <td class="mono">$4.7B</td>
+            <td class="green mono">+17%</td>
+            <td class="green mono">72%</td>
+            <td class="green mono">3.1×</td>
+            <td class="green mono">12.4×</td>
+            <td class="green mono">7.6%</td>
+            <td><span class="badge badge-buy">UNDERVALUED</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Chegg</td>
+            <td class="mono">CHGG</td>
+            <td class="mono">$0.3B</td>
+            <td class="red mono">−25%</td>
+            <td class="mono">72%</td>
+            <td class="red mono">1.5×</td>
+            <td class="red mono">5×</td>
+            <td class="mono">—</td>
+            <td><span class="badge badge-risk">DISRUPTED</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Coursera</td>
+            <td class="mono">COUR</td>
+            <td class="mono">$0.9B</td>
+            <td class="amber mono">+8%</td>
+            <td class="mono">58%</td>
+            <td class="amber mono">1.8×</td>
+            <td class="mono">N/M</td>
+            <td class="mono">2%</td>
+            <td><span class="badge badge-hold">HOLD</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Spotify</td>
+            <td class="mono">SPOT</td>
+            <td class="mono">$78B</td>
+            <td class="green mono">+15%</td>
+            <td class="green mono">29%</td>
+            <td class="mono">6.5×</td>
+            <td class="mono">35×</td>
+            <td class="mono">2.5%</td>
+            <td><span class="badge badge-hold">PARTIAL COMP</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Roblox</td>
+            <td class="mono">RBLX</td>
+            <td class="mono">$25B</td>
+            <td class="green mono">+25%</td>
+            <td class="amber mono">21%</td>
+            <td class="amber mono">6.8×</td>
+            <td class="mono">N/M</td>
+            <td class="red mono">Neg.</td>
+            <td><span class="badge badge-hold">ENGAGEMENT COMP</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Snap</td>
+            <td class="mono">SNAP</td>
+            <td class="mono">$18B</td>
+            <td class="amber mono">+12%</td>
+            <td class="mono">52%</td>
+            <td class="mono">3.8×</td>
+            <td class="mono">N/M</td>
+            <td class="red mono">Neg.</td>
+            <td><span class="badge badge-risk">LOSER</span></td>
+          </tr>
+          <tr>
+            <td style="color:var(--sub);">Duolingo (2024 Peak)</td>
+            <td class="mono">DUOL</td>
+            <td class="mono">~$20B</td>
+            <td class="green mono">+40%</td>
+            <td class="green mono">72%</td>
+            <td class="mono">~22×</td>
+            <td class="mono">~80×</td>
+            <td class="mono">—</td>
+            <td><span class="badge badge-risk">OVERVALUED</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title">EV/Revenue NTM Comparison — DUOL vs. Peers (Bubble = Market Cap)</div>
+      <canvas id="compsChart" style="max-height:220px;"></canvas>
+    </div>
+
+    <div class="insight-box" style="margin-top: 20px;">
+      <p><strong style="color:var(--text);">Comparables Conclusion:</strong> Duolingo trades at 3.1× EV/Revenue NTM with 72% gross margin and FCF yield of 7.6%. Consumer software peers with similar growth and lower gross margin trade at 5–8×. Adjusting for balance sheet quality ($1B+ in cash = ~22% of market cap), the implied operating business is valued at only ~2.4× revenues — an extreme value level for a company competing in a TAM of multiple billions of people.</p>
+    </div>
+
+  </div>
+
+  <!-- ===== 7. RISK ANALYSIS ===== -->
+
+  <div class="section" id="risks">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <span class="section-title">Risk Matrix</span>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:16px;">Risks Ranked by Impact</div>
+
+        <div class="waterfall-bar">
+          <div class="wb-label">AI Disruption (ChatGPT)</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:78%; background:rgba(248,113,113,0.7)"><span class="wb-val">HIGH · 78%</span></div></div>
+        </div>
+        <div class="waterfall-bar">
+          <div class="wb-label">DAU Deceleration 2026</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:65%; background:rgba(248,113,113,0.5)"><span class="wb-val">HIGH · 65%</span></div></div>
+        </div>
+        <div class="waterfall-bar">
+          <div class="wb-label">ARPU Erosion from Free Tier</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:55%; background:rgba(245,158,11,0.6)"><span class="wb-val">MED · 55%</span></div></div>
+        </div>
+        <div class="waterfall-bar">
+          <div class="wb-label">Babbel/Rosetta Competition</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:30%; background:rgba(245,158,11,0.4)"><span class="wb-val">MED-L · 30%</span></div></div>
+        </div>
+        <div class="waterfall-bar">
+          <div class="wb-label">Regulatory Risk (Data)</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:25%; background:rgba(96,165,250,0.5)"><span class="wb-val">LOW · 25%</span></div></div>
+        </div>
+        <div class="waterfall-bar">
+          <div class="wb-label">SBC Dilution</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:20%; background:rgba(96,165,250,0.5)"><span class="wb-val">LOW · 20%</span></div></div>
+        </div>
+        <div class="waterfall-bar">
+          <div class="wb-label">Macro / FX Risk</div>
+          <div class="wb-bar-wrap"><div class="wb-fill" style="width:15%; background:rgba(74,222,128,0.5)"><span class="wb-val">MIN · 15%</span></div></div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="card" style="border-color: rgba(248,113,113,0.3);">
+          <div class="card-title red">KEY RISK: AI Disruption</div>
+          <div style="font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6;">ChatGPT and other LLMs can offer free personalized tutoring. However: (1) Duolingo already integrates its own LLMs (Duolingo Max = Video Call with Lily), (2) gamification/streaks generate habit loops that generic LLMs cannot replicate, (3) evidence from the "AI-first" announcement in 2025 showed temporary rage-quits followed by recovery — the behavioral moat is real.</div>
+        </div>
+        <div class="card" style="border-color: rgba(245,158,11,0.3);">
+          <div class="card-title amber">STRATEGIC RISK: 2026 Pivot</div>
+          <div style="font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6;">The company is sacrificing $50M+ in bookings in 2026 by improving the free experience. If this fails to re-accelerate DAUs by 2027, the thesis loses its key catalyst. Management has a strong execution track record, but the goal of 100M DAUs by 2028 requires +26% CAGR from 2026 — ambitious given the current deceleration.</div>
+        </div>
+        <div class="card" style="border-color: rgba(96,165,250,0.2);">
+          <div class="card-title blue">MITIGANT: Balance Sheet Strength</div>
+          <div style="font-size:12px; color:var(--sub); margin-top:6px; line-height:1.6;">With $1.04B cash, zero debt, and $360M in annual FCF, Duolingo can absorb 2–3 years of below-guidance results without existential risk. The $400M buyback offers valuation support and signals management confidence.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== 8. SWOT ===== -->
+
+  <div class="section" id="swot">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <span class="section-title">SWOT Analysis</span>
+    </div>
+
+    <div class="swot-grid">
+      <div class="swot-box" style="border-color: rgba(74,222,128,0.3);">
+        <div class="swot-label green">◈ Strengths</div>
+        <ul>
+          <li>Global brand with 600M+ registered users and ~500M cumulative downloads</li>
+          <li>Behavioral moat: streak and gamification mechanism with proven high retention (&gt;20% with 1+ year streak)</li>
+          <li>Impeccable financial structure: $1B cash, zero debt, positive and growing FCF</li>
+          <li>72%+ gross margin — inherently high-scale business model</li>
+          <li>Proprietary AI integration (Duolingo Max / Video Call with Lily) — one of the most successful consumer AI products according to CEO</li>
+          <li>Product diversification: languages, math, music, chess</li>
+          <li>ROIC of 47.8% — capital very well allocated</li>
+        </ul>
+      </div>
+      <div class="swot-box" style="border-color: rgba(248,113,113,0.3);">
+        <div class="swot-label red">◈ Weaknesses</div>
+        <ul>
+          <li>Extreme dependence on a single product (language app &gt;85% revenue)</li>
+          <li>High SBC dilution: ~15% of revenue in 2026 (guidance)</li>
+          <li>DAU growth deceleration: from consistent +40% (2022–Q2 2025) to +20% in 2026</li>
+          <li>Low ARPU vs. premium educational platforms (~$85 vs. $2,000+ alternatives)</li>
+          <li>Freemium model can create conflicts between engagement and monetization</li>
+          <li>Exposure to criticism of educational quality vs. formal courses</li>
+        </ul>
+      </div>
+      <div class="swot-box" style="border-color: rgba(96,165,250,0.3);">
+        <div class="swot-label blue">◈ Opportunities</div>
+        <ul>
+          <li>TAM: 2+ billion potential language learners globally</li>
+          <li>Geographic expansion to emerging markets with low penetration (India, LatAm, Africa)</li>
+          <li>Duolingo English Test (DET): direct competition with TOEFL/IELTS, $3B+ market</li>
+          <li>Duolingo Max with AI: premium pricing ($15–20/mo) that expands ARPU 70–100% vs. Super</li>
+          <li>B2B / Enterprise: companies paying for employee language training</li>
+          <li>New subjects (Math, Music, Chess) as potential standalone platforms</li>
+          <li>$400M buyback can reduce share count ~8% if fully executed</li>
+        </ul>
+      </div>
+      <div class="swot-box" style="border-color: rgba(245,158,11,0.3);">
+        <div class="swot-label amber">◈ Threats</div>
+        <ul>
+          <li>ChatGPT, Claude, Gemini as ad hoc language tutors — commoditization of the core use case</li>
+          <li>Potential negative user reactions to experience changes (energy, ads)</li>
+          <li>Deceleration of user acquisition markets via ASO/SEO amid rising costs</li>
+          <li>Child privacy regulation (COPPA, GDPR) given widespread use by minors</li>
+          <li>Risk that the 2026 pivot fails to produce re-acceleration in 2027 (loss of mgmt credibility)</li>
+          <li>Macro: recession reduces discretionary spending on subscriptions</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== 9. FINAL VERDICT ===== -->
+
+  <div class="section" id="verdict">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <span class="section-title">Investment Verdict & Catalysts</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="chart-wrap">
+        <div class="chart-title">CFA Score Card — Quality Dimensions (1–10)</div>
+        <canvas id="radarChart"></canvas>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card" style="border-color: rgba(74,222,128,0.3);">
+          <div class="card-title green">Positive Catalysts (6–18 months)</div>
+          <ul style="padding-left:16px; margin-top:8px;">
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">✦ Q1 2026 earnings (May 4): first data post-pivot. If DAU &gt;20% YoY, immediate re-rating</li>
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">✦ Execution of $400M buyback — tangible signal with price floor</li>
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">✦ Accelerated international expansion of Duolingo Max (currently limited)</li>
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">✦ Possible B2B / Enterprise deal announcement diversifying revenue</li>
+            <li style="font-size:12px; color:var(--sub);">✦ Short squeeze: 17% short interest = fuel for rally on good news</li>
+          </ul>
+        </div>
+        <div class="card" style="border-color: rgba(245,158,11,0.3);">
+          <div class="card-title amber">Warning Signs to Monitor</div>
+          <ul style="padding-left:16px; margin-top:8px;">
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">⚠ DAU growth below 15% in Q2–Q3 2026 would invalidate thesis</li>
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">⚠ ARPU per subscriber declining more than 5% YoY</li>
+            <li style="margin-bottom:6px; font-size:12px; color:var(--sub);">⚠ Net quarterly subscriber loss</li>
+            <li style="font-size:12px; color:var(--sub);">⚠ Cancellation or reduction of the buyback program</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL VERDICT -->
+    <div style="background: linear-gradient(135deg, rgba(74,222,128,0.06) 0%, rgba(96,165,250,0.04) 100%); border: 1px solid rgba(74,222,128,0.25); border-radius: 4px; padding: 32px; text-align: center;">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); margin-bottom:12px;">Final Recommendation — CFA Research</div>
+      <div style="font-family:'Playfair Display',serif; font-size:48px; font-weight:900; color:var(--accent); letter-spacing:-1px;">BUY</div>
+      <div style="font-size:13px; color:var(--sub); margin-top:8px;">12-Month Target Price: <strong style="color:#fff;">$175</strong> · Bull Case: <strong style="color:var(--accent);">$260</strong> · Technical Stop-Loss: <strong style="color:var(--red);">$80</strong></div>
+      <hr style="border-color: var(--border); margin: 20px auto; width: 60%;">
+      <p style="max-width: 680px; margin: 0 auto; font-size: 13px; color: var(--sub); line-height: 1.8;">Duolingo represents one of the most interesting valuation anomalies in the market in 2026. At ~3.1× EV/Revenue with 72% gross margin, FCF yield of 7.6% and $1B in net cash, the market is pricing the company as if its growth story had ended. Our thesis holds that the 2026 pivot is a sound tactical decision — sacrificing ~$50M in bookings to re-accelerate DAUs toward 100M by 2028 — and that the market penalty is excessive. The downside risk is well bounded by the balance sheet ($1B cash + buyback), while the upside is asymmetric. <strong style="color:var(--text);">Favorable risk-reward for investors with a 12–24 month horizon.</strong></p>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+
+<div class="footer">
+  Analysis prepared for informational purposes only · Does not constitute investment advice · Data: SEC Filings, Earnings Reports Q1 2023 – Q3 2025, Q4/FY 2025 Release (Feb 2026) · April 2026
+</div>
+
+<script>
+// Chart defaults
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = '#22223a';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 10;
+
+// Revenue Chart
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25'],
+    datasets: [{
+      label: 'Revenue ($M)',
+      data: [116, 127, 138, 151, 168, 178, 193, 210, 231, 252, 272],
+      backgroundColor: 'rgba(74,222,128,0.7)',
+      borderColor: 'rgba(74,222,128,1)',
+      borderWidth: 1,
+      borderRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => '$' + v + 'M' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Growth Chart
+new Chart(document.getElementById('growthChart'), {
+  type: 'line',
+  data: {
+    labels: ['Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25'],
+    datasets: [{
+      label: 'Rev Growth YoY %',
+      data: [41, 44, 43, 45, 45, 41, 40, 39, 38, 41, 41],
+      borderColor: '#60a5fa',
+      backgroundColor: 'rgba(96,165,250,0.1)',
+      tension: 0.4,
+      fill: true,
+      pointBackgroundColor: '#60a5fa',
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => v + '%' }, min: 30, max: 55 },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// EBITDA Chart
+new Chart(document.getElementById('ebitdaChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25'],
+    datasets: [
+      {
+        label: 'Adj. EBITDA ($M)',
+        data: [15, 21, 22, 30, 44, 48, 47, 55, 62, 79, 80],
+        backgroundColor: 'rgba(167,139,250,0.7)',
+        borderRadius: 2,
+        yAxisID: 'y',
+      },
+      {
+        label: 'Margin %',
+        data: [12.9, 16.5, 15.9, 19.9, 26.3, 27.0, 24.7, 26.2, 26.9, 31.2, 29.5],
+        type: 'line',
+        borderColor: '#f59e0b',
+        backgroundColor: 'transparent',
+        tension: 0.4,
+        pointRadius: 3,
+        yAxisID: 'y1',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10 } } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => '$' + v } },
+      y1: { position: 'right', grid: { display: false }, ticks: { callback: v => v + '%' }, min: 0, max: 40 },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// FCF Chart
+new Chart(document.getElementById('fcfChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2022','2023','2024','2025','2026E','2027E'],
+    datasets: [{
+      label: 'Free Cash Flow ($M)',
+      data: [7, 144, 275, 360, 310, 420],
+      backgroundColor: (ctx) => {
+        const v = ctx.raw;
+        return v > 0 ? 'rgba(74,222,128,0.7)' : 'rgba(248,113,113,0.7)';
+      },
+      borderRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => '$' + v + 'M' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// DAU Chart
+new Chart(document.getElementById('dauChart'), {
+  type: 'line',
+  data: {
+    labels: ['Q1\'22','Q2\'22','Q3\'22','Q4\'22','Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25','Q4\'25'],
+    datasets: [{
+      label: 'DAUs (M)',
+      data: [13.4, 14.6, 15.2, 16.3, 19.8, 21.9, 24.2, 26.9, 31.4, 34.1, 37.2, 40.5, 43.2, 46.9, 50.4, 52.7],
+      borderColor: '#4ade80',
+      backgroundColor: 'rgba(74,222,128,0.1)',
+      tension: 0.4,
+      fill: true,
+      pointBackgroundColor: '#4ade80',
+      pointRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => v + 'M' } },
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }
+    }
+  }
+});
+
+// Subscribers Chart
+new Chart(document.getElementById('subsChart'), {
+  type: 'line',
+  data: {
+    labels: ['Q1\'22','Q2\'22','Q3\'22','Q4\'22','Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25','Q4\'25'],
+    datasets: [{
+      label: 'Paid Subscribers (M)',
+      data: [2.9, 3.0, 3.2, 3.6, 4.2, 4.8, 5.3, 6.6, 7.4, 8.0, 8.6, 9.5, 10.3, 11.1, 11.7, 12.2],
+      borderColor: '#a78bfa',
+      backgroundColor: 'rgba(167,139,250,0.1)',
+      tension: 0.4,
+      fill: true,
+      pointBackgroundColor: '#a78bfa',
+      pointRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => v + 'M' } },
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }
+    }
+  }
+});
+
+// Revenue Mix Chart
+new Chart(document.getElementById('mixChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Subscription', 'Advertising', 'Duolingo English Test', 'Other'],
+    datasets: [{
+      data: [81, 9, 8, 2],
+      backgroundColor: ['rgba(74,222,128,0.8)', 'rgba(96,165,250,0.8)', 'rgba(245,158,11,0.8)', 'rgba(167,139,250,0.8)'],
+      borderColor: '#16161f',
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'right', labels: { color: '#94a3b8', boxWidth: 12, padding: 16, font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + '%' } }
+    }
+  }
+});
+
+// Multiples Chart
+new Chart(document.getElementById('multChart'), {
+  type: 'line',
+  data: {
+    labels: ['IPO (Jul\'21)', 'Q4\'21', 'Q2\'22 (low)', 'Q4\'22', 'Q2\'23', 'Q4\'23', 'Q2\'24', 'Q4\'24 (ATH)', 'Q1\'25', 'Q2\'25', 'Q4\'25', 'Current'],
+    datasets: [
+      {
+        label: 'EV/Revenue NTM',
+        data: [28, 32, 6, 8, 11, 16, 20, 22, 18, 14, 8, 3.1],
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,0.1)',
+        tension: 0.4,
+        fill: true,
+        pointRadius: 4,
+        pointBackgroundColor: '#f59e0b',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => v + '×' } },
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: { size: 9 } } }
+    }
+  }
+});
+
+// DCF Projections
+new Chart(document.getElementById('dcfChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2026E', '2027E', '2028E', '2029E', '2030E'],
+    datasets: [
+      {
+        label: 'Revenue ($M)',
+        data: [1200, 1500, 1860, 2250, 2700],
+        backgroundColor: 'rgba(96,165,250,0.5)',
+        borderRadius: 2,
+        yAxisID: 'y',
+      },
+      {
+        label: 'FCF ($M)',
+        data: [310, 420, 580, 765, 945],
+        backgroundColor: 'rgba(74,222,128,0.7)',
+        borderRadius: 2,
+        yAxisID: 'y',
+      },
+      {
+        label: 'FCF Margin %',
+        data: [25.8, 28, 31, 34, 35],
+        type: 'line',
+        borderColor: '#f59e0b',
+        tension: 0.4,
+        pointRadius: 4,
+        yAxisID: 'y1',
+        backgroundColor: 'transparent',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10 } } } },
+    scales: {
+      y: { grid: { color: '#1a1a2e' }, ticks: { callback: v => '$' + v } },
+      y1: { position: 'right', grid: { display: false }, ticks: { callback: v => v + '%' }, min: 0, max: 50 },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Comps Scatter
+new Chart(document.getElementById('compsChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: 'DUOL',
+        data: [{ x: 17, y: 72, r: 15 }],
+        backgroundColor: 'rgba(74,222,128,0.8)',
+        pointRadius: 14,
+      },
+      {
+        label: 'Spotify',
+        data: [{ x: 15, y: 29 }],
+        backgroundColor: 'rgba(96,165,250,0.7)',
+        pointRadius: 11,
+      },
+      {
+        label: 'Roblox',
+        data: [{ x: 25, y: 21 }],
+        backgroundColor: 'rgba(167,139,250,0.7)',
+        pointRadius: 10,
+      },
+      {
+        label: 'Coursera',
+        data: [{ x: 8, y: 58 }],
+        backgroundColor: 'rgba(245,158,11,0.7)',
+        pointRadius: 7,
+      },
+      {
+        label: 'Chegg',
+        data: [{ x: -25, y: 72 }],
+        backgroundColor: 'rgba(248,113,113,0.7)',
+        pointRadius: 6,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10 } } },
+    scales: {
+      x: { title: { display: true, text: 'Rev Growth NTM %', color: '#64748b' }, grid: { color: '#1a1a2e' } },
+      y: { title: { display: true, text: 'Gross Margin %', color: '#64748b' }, grid: { color: '#1a1a2e' }, min: 0, max: 90 }
+    }
+  }
+});
+
+// Radar Chart
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels: ['Growth', 'Profitability', 'Balance Sheet', 'Moat', 'Mgmt Quality', 'Valuation', 'Risk\n(inv)', 'Scalability'],
+    datasets: [
+      {
+        label: 'DUOL 2025',
+        data: [8.5, 8.0, 9.5, 8.0, 8.5, 8.5, 7.5, 9.0],
+        backgroundColor: 'rgba(74,222,128,0.15)',
+        borderColor: '#4ade80',
+        pointBackgroundColor: '#4ade80',
+        pointRadius: 4,
+      },
+      {
+        label: 'Sector Average',
+        data: [6, 5.5, 6, 5.5, 6, 5, 5.5, 6.5],
+        backgroundColor: 'rgba(96,165,250,0.05)',
+        borderColor: 'rgba(96,165,250,0.5)',
+        pointBackgroundColor: '#60a5fa',
+        pointRadius: 3,
+        borderDash: [4, 4],
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 10 } } },
+    scales: {
+      r: {
+        min: 0, max: 10,
+        grid: { color: '#22223a' },
+        angleLines: { color: '#22223a' },
+        ticks: { display: false },
+        pointLabels: { color: '#94a3b8', font: { size: 10 } }
+      }
+    }
+  }
+});
+
+// Nav scroll logic
+document.querySelectorAll('.nav a').forEach(link => {
+  link.addEventListener('click', e => {
+    document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+    e.target.classList.add('active');
+  });
+});
+
+// Sticky nav scroll spy
+const sections = document.querySelectorAll('.section');
+const navLinks = document.querySelectorAll('.nav a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 120) current = s.id;
+  });
+  navLinks.forEach(l => {
+    l.classList.remove('active');
+    if (l.getAttribute('href') === '#' + current) l.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>
