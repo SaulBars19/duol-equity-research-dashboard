@@ -116,7 +116,7 @@ Key principles:
 duol_equity_research_dashboard.html
 
 # 2. Open in browser
-open duol_equity_research_dashboard.html
+open duol-equity-research-dashboard.html
 No dependencies. No setup required.
 ```
 ## Project Value
